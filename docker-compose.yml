@@ -1,0 +1,42 @@
+# ============================================
+# CollabCode — Docker Compose
+# ============================================
+# Run everything with: docker compose up --build
+#
+# This starts:
+#   1. The CollabCode app (backend + frontend)
+#   2. MongoDB database
+#
+# The app container mounts the Docker socket
+# so it can spin up code execution containers.
+# ============================================
+
+services:
+  app:
+    build: .
+    container_name: collabcode-app
+    ports:
+      - "3000:3000"
+    environment:
+      - MONGODB_URI=mongodb://mongo:27017/collabcode
+      - JWT_SECRET=${JWT_SECRET:-collabcode_super_secret_key_2026_x9k2m}
+    volumes:
+      # Mount Docker socket so the app can create code execution containers
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      mongo:
+        condition: service_started
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:7
+    container_name: collabcode-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      # Persist MongoDB data across container restarts
+      - mongo-data:/data/db
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
